@@ -1,6 +1,6 @@
-# Homework No. 7: Capacity Requirement Planning (CRP) Template
+Capacity Requirement Planning (CRP) Template
 
-This project provides an automated template to solve **Homework No. 7** from Operations Research / Production Planning.
+This project provides an automated template to solve  Production Planning.
 
 ---
 
