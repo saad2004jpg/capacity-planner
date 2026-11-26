@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capacity Planning & Machine Requirement Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: rgba(22, 30, 49, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.35);
+      --accent-emerald: #10b981;
+      --accent-purple: #8b5cf6;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --input-bg: #111827;
+      --input-border: #374151;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top center, #1e293b 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2.5rem 1rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 40%, #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 600px;
+      margin: 0 auto;
+      line-height: 1.5;
+    }
+
+    /* Grid Layout */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.75rem;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-title svg {
+      width: 20px;
+      height: 20px;
+      color: var(--accent);
+    }
+
+    /* Facility Parameters */
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .param-box {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 1rem;
+      border-radius: 12px;
+    }
+
+    .param-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: #fff;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .unit-tag {
+      position: absolute;
+      right: 0.75rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      pointer-events: none;
+      font-weight: 500;
+    }
+
+    /* Table styling */
+    .table-container {
+      overflow-x: auto;
+      margin-top: 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.9);
+      padding: 0.9rem 1rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      vertical-align: middle;
+      font-size: 0.95rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .product-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .hint-tag {
+      display: block;
+      font-size: 0.72rem;
+      color: #64748b;
+      margin-top: 0.25rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .time-cell {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .delete-btn:hover {
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    /* Actions row */
+    .table-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #2563eb;
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Results Summary Cards */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .result-card {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent);
+    }
+
+    .result-card.highlight::before {
+      background: linear-gradient(90deg, #10b981, #3b82f6);
+      height: 4px;
+    }
+
+    .result-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.35rem;
+    }
+
+    .result-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: #fff;
+    }
+
+    .result-value.accent {
+      color: #38bdf8;
+    }
+
+    .result-value.emerald {
+      color: #34d399;
+      display: flex;
+      align-items: baseline;
+      gap: 0.4rem;
+    }
+
+    .result-value.emerald span {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .result-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+
+    /* Formula Walkthrough */
+    .formula-box {
+      margin-top: 1.5rem;
+      background: rgba(10, 15, 26, 0.6);
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      padding: 1.25rem;
+    }
+
+    .formula-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .formula-equation {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 0.85rem;
+      border-radius: 8px;
+      color: #e2e8f0;
+      margin-bottom: 0.6rem;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .formula-equation span.num {
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    .formula-equation span.res {
+      color: #34d399;
+      font-weight: 700;
+    }
+
+    /* Print styles */
+    @media print {
+      body {
+        background: white;
+        color: black;
+        padding: 0;
+      }
+      .card {
+        background: white;
+        border: 1px solid #ccc;
+        box-shadow: none;
+        color: black;
+      }
+      .btn, .delete-btn {
+        display: none !important;
+      }
+      input[type="number"] {
+        border: none;
+        background: transparent;
+        color: black;
+      }
+      .badge {
+        border: 1px solid #333;
+        color: #333;
+      }
+      h1 {
+        -webkit-text-fill-color: black;
+        color: black;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header class="header">
+      <div class="badge">Operations Research &bull; Capacity Planning</div>
+      <h1>Homework No. 7 Interactive Solver</h1>
+      <p class="subtitle">
+        Enter product demands and processing times to automatically calculate total processing time and determine the exact number of machines required.
+      </p>
+    </header>
+
+    <div class="dashboard-grid">
+
+      <!-- Shift & Facility Parameters -->
+      <section class="card">
+        <div class="card-title">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Facility Operating Capacity
+        </div>
+        <div class="params-grid">
+          <div class="param-box">
+            <label class="param-label">Shifts per Day</label>
+            <div class="input-wrapper">
+              <input type="number" id="shiftsPerDay" value="1" min="1" max="4" oninput="calculateAll()">
+              <span class="unit-tag">shift</span>
+            </div>
+          </div>
+          <div class="param-box">
+            <label class="param-label">Hours per Shift</label>
+            <div class="input-wrapper">
+              <input type="number" id="hoursPerShift" value="7" min="1" max="24" oninput="calculateAll()">
+              <span class="unit-tag">hrs</span>
+            </div>
+          </div>
+          <div class="param-box">
+            <label class="param-label">Working Days / Year</label>
+            <div class="input-wrapper">
+              <input type="number" id="workingDays" value="280" min="1" max="365" oninput="calculateAll()">
+              <span class="unit-tag">days</span>
+            </div>
+          </div>
+          <div class="param-box" style="border-left: 2px solid var(--accent);">
+            <label class="param-label">Machine Capacity / Year</label>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 1.45rem; font-weight: 800; color: #38bdf8; margin-top: 0.35rem;" id="machineAnnualCap">
+              1,960 hrs
+            </div>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">(1 shift &times; 7 hrs &times; 280 days)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Products & Demand Table -->
+      <section class="card">
+        <div class="card-title">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Product Processing Requirements
+        </div>
+
+        <div class="table-container">
+          <table id="productsTable">
+            <thead>
+              <tr>
+                <th style="width: 100px;">Product</th>
+                <th>Annual Demand (100–800)</th>
+                <th>Processing Time (2–5 hrs)</th>
+                <th>Total Time Needed</th>
+                <th style="width: 50px;"></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <!-- Dynamically rendered rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-actions">
+          <div class="btn-group">
+            <button class="btn btn-outline" onclick="addProductRow()">
+              + Add Product
+            </button>
+            <button class="btn btn-outline" onclick="randomizeValidValues()">
+              🎲 Randomize Valid Values
+            </button>
+            <button class="btn btn-outline" onclick="resetDefaults()">
+              ↺ Reset Example
+            </button>
+          </div>
+          <button class="btn btn-primary" onclick="window.print()">
+            🖨️ Print / Save PDF
+          </button>
+        </div>
+
+        <!-- Calculated Summary Cards -->
+        <div class="results-grid">
+          <div class="result-card">
+            <div class="result-label">Total Processing Time Needed</div>
+            <div class="result-value accent" id="totalTimeDisplay">0 hrs</div>
+            <div class="result-sub">Sum of all products</div>
+          </div>
+          <div class="result-card">
+            <div class="result-label">Capacity Per Machine</div>
+            <div class="result-value" id="capacityPerMachineDisplay">1,960 hrs</div>
+            <div class="result-sub">Annual available time</div>
+          </div>
+          <div class="result-card">
+            <div class="result-label">Exact Machine Ratio</div>
+            <div class="result-value" id="exactMachinesDisplay">0.00</div>
+            <div class="result-sub">Exact capacity fraction</div>
+          </div>
+          <div class="result-card highlight">
+            <div class="result-label">Machines Required (Final)</div>
+            <div class="result-value emerald" id="roundedMachinesDisplay">
+              0 <span>machines</span>
+            </div>
+            <div class="result-sub">Rounded UP to whole integer</div>
+          </div>
+        </div>
+
+        <!-- Formula Breakdown Section -->
+        <div class="formula-box">
+          <div class="formula-title">Mathematical Proof & Formula Breakdown</div>
+          <div class="formula-equation" id="formulaCapacityStep">
+            1. Machine Capacity = Shifts &times; Hours &times; Days = <span class="num">1</span> &times; <span class="num">7</span> &times; <span class="num">280</span> = <span class="res">1,960 hours/machine</span>
+          </div>
+          <div class="formula-equation" id="formulaTotalStep">
+            2. Total Time Needed = &sum;(Demand &times; Processing Time) = <span class="res" id="formulaTotalSum">0 hours</span>
+          </div>
+          <div class="formula-equation" id="formulaFinalStep">
+            3. Units of Capacity Needed = <span class="num" id="formSumNum">0</span> &divide; <span class="num" id="formCapNum">1,960</span> = <span class="num" id="formExactNum">0.00</span> &rarr; <span class="res" id="formFinalNum">0 machines</span>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    // Initial data matching slide specifications
+    let products = [
+      { id: 1, demand: 400, time: 3 },
+      { id: 2, demand: 600, time: 2 },
+      { id: 3, demand: 300, time: 4 },
+      { id: 4, demand: 500, time: 5 }
+    ];
+
+    function renderTable() {
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+
+      products.forEach((p, index) => {
+        const row = document.createElement("tr");
+        const total = (p.demand || 0) * (p.time || 0);
+
+        row.innerHTML = `
+          <td>
+            <div class="product-badge">${p.id}</div>
+          </td>
+          <td>
+            <div class="input-wrapper" style="max-width: 200px;">
+              <input type="number" value="${p.demand}" min="100" max="800"
+                oninput="updateProduct(${index}, 'demand', this.value)">
+              <span class="unit-tag">units</span>
+            </div>
+            <span class="hint-tag">range: 100 &ndash; 800</span>
+          </td>
+          <td>
+            <div class="input-wrapper" style="max-width: 200px;">
+              <input type="number" step="0.5" value="${p.time}" min="2" max="5"
+                oninput="updateProduct(${index}, 'time', this.value)">
+              <span class="unit-tag">hrs</span>
+            </div>
+            <span class="hint-tag">range: 2 &ndash; 5 hrs</span>
+          </td>
+          <td>
+            <div class="time-cell">${total.toLocaleString()} hrs</div>
+            <span class="hint-tag">${p.demand || 0} &times; ${p.time || 0} hrs</span>
+          </td>
+          <td>
+            ${products.length > 1 ? `
+              <button class="delete-btn" title="Remove product" onclick="removeProductRow(${index})">
+                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            ` : ''}
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+
+      calculateAll();
+    }
+
+    function updateProduct(index, field, value) {
+      products[index][field] = parseFloat(value) || 0;
+      // Re-render only calculation results and update total column directly
+      const tbody = document.getElementById("tableBody");
+      const row = tbody.children[index];
+      if (row) {
+        const total = (products[index].demand || 0) * (products[index].time || 0);
+        row.querySelector(".time-cell").textContent = total.toLocaleString() + " hrs";
+        row.querySelectorAll(".hint-tag")[2].textContent = `${products[index].demand || 0} × ${products[index].time || 0} hrs`;
+      }
+      calculateAll();
+    }
+
+    function addProductRow() {
+      const nextId = products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1;
+      products.push({ id: nextId, demand: 400, time: 3 });
+      renderTable();
+    }
+
+    function removeProductRow(index) {
+      if (products.length > 1) {
+        products.splice(index, 1);
+        renderTable();
+      }
+    }
+
+    function randomizeValidValues() {
+      // Pick random demand between 100 and 800 (stepped by 50)
+      // Pick random processing time between 2 and 5 (stepped by 0.5 or 1)
+      products.forEach(p => {
+        p.demand = Math.floor(Math.random() * 15 + 2) * 50; // 100 to 800
+        p.time = Math.floor(Math.random() * 7 + 4) * 0.5;   // 2.0 to 5.0
+      });
+      renderTable();
+    }
+
+    function resetDefaults() {
+      products = [
+        { id: 1, demand: 400, time: 3 },
+        { id: 2, demand: 600, time: 2 },
+        { id: 3, demand: 300, time: 4 },
+        { id: 4, demand: 500, time: 5 }
+      ];
+      document.getElementById("shiftsPerDay").value = 1;
+      document.getElementById("hoursPerShift").value = 7;
+      document.getElementById("workingDays").value = 280;
+      renderTable();
+    }
+
+    function calculateAll() {
+      const shifts = parseFloat(document.getElementById("shiftsPerDay").value) || 0;
+      const hours = parseFloat(document.getElementById("hoursPerShift").value) || 0;
+      const days = parseFloat(document.getElementById("workingDays").value) || 0;
+
+      const annualCapacityPerMachine = shifts * hours * days;
+      document.getElementById("machineAnnualCap").textContent = annualCapacityPerMachine.toLocaleString() + " hrs";
+      document.getElementById("capacityPerMachineDisplay").textContent = annualCapacityPerMachine.toLocaleString() + " hrs";
+
+      let totalTimeNeeded = 0;
+      const stepBreakdowns = [];
+
+      products.forEach(p => {
+        const itemTotal = (p.demand || 0) * (p.time || 0);
+        totalTimeNeeded += itemTotal;
+        stepBreakdowns.push(`(${p.demand} &times; ${p.time})`);
+      });
+
+      document.getElementById("totalTimeDisplay").textContent = totalTimeNeeded.toLocaleString() + " hrs";
+
+      let exactUnits = 0;
+      let roundedUnits = 0;
+      if (annualCapacityPerMachine > 0) {
+        exactUnits = totalTimeNeeded / annualCapacityPerMachine;
+        roundedUnits = Math.ceil(exactUnits);
+      }
+
+      document.getElementById("exactMachinesDisplay").textContent = exactUnits.toFixed(3);
+      document.getElementById("roundedMachinesDisplay").innerHTML = `${roundedUnits} <span>machines</span>`;
+
+      // Update Formula Proof display
+      document.getElementById("formulaCapacityStep").innerHTML = 
+        `1. Machine Capacity = Shifts &times; Hours &times; Days = <span class="num">${shifts}</span> &times; <span class="num">${hours}</span> &times; <span class="num">${days}</span> = <span class="res">${annualCapacityPerMachine.toLocaleString()} hours/machine</span>`;
+
+      document.getElementById("formulaTotalSum").textContent = `${totalTimeNeeded.toLocaleString()} hours`;
+
+      document.getElementById("formSumNum").textContent = totalTimeNeeded.toLocaleString();
+      document.getElementById("formCapNum").textContent = annualCapacityPerMachine.toLocaleString();
+      document.getElementById("formExactNum").textContent = exactUnits.toFixed(3);
+      document.getElementById("formFinalNum").textContent = `${roundedUnits} machines`;
+    }
+
+    // Initialize on load
+    renderTable();
+  </script>
+</body>
+</html>
